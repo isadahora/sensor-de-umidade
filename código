@@ -1,0 +1,63 @@
+echo "# sensor-de-umidade" >> README.md
+git init
+git add README.md
+git commit -m "first commit"
+git branch -M main
+git remote add origin https://github.com/isadahora/sensor-de-umidade.git
+git push -u origin main
+
+#include <stdio.h>
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "driver/gpio.h"
+#include "driver/adc.h"
+
+#define LED GPIO_NUM_2
+#define SENSOR_UMIDADE ADC1_CHANNEL_6
+
+int valorUmidade = 0;
+int umidade = 0;
+
+void app_main(void)
+{
+    gpio_reset_pin(LED);
+
+    gpio_set_direction(LED, GPIO_MODE_OUTPUT);
+
+    adc1_config_width(ADC_WIDTH_BIT_12);
+
+    adc1_config_channel_atten(
+        SENSOR_UMIDADE,
+        ADC_ATTEN_DB_11
+    );
+
+    while (1)
+    {
+        valorUmidade = adc1_get_raw(SENSOR_UMIDADE);
+
+        printf("Valor ADC: %d\n", valorUmidade);
+
+        if (valorUmidade > 2800)
+        {
+            umidade = 0;
+
+            printf("Umidade do Solo: %d\n", umidade);
+
+            printf("Solo Seco, Irrigacao Iniciada.\n");
+
+            gpio_set_level(LED, 1);
+        }
+        else
+        {
+            umidade = 1;
+
+            printf("Umidade do Solo: %d\n", umidade);
+
+            printf("Solo Umido, Irrigação Concluída e Desativada.\n");
+
+            gpio_set_level(LED, 0);
+        }
+
+        vTaskDelay(pdMS_TO_TICKS(5000));
+    }
+}
